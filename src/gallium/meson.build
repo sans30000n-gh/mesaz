@@ -191,6 +191,12 @@ if with_gallium_rocket
 else
   driver_rocket = declare_dependency()
 endif
+if with_gallium_ethos
+  subdir('winsys/ethos/drm')
+  subdir('drivers/ethos')
+else
+  driver_ethos = declare_dependency()
+endif
 if with_gallium_zink
   subdir('drivers/zink')
 else
