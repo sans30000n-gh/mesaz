@@ -87,6 +87,7 @@ static const struct debug_control radv_debug_options[] = {{"nofastclears", RADV_
                                                           {"ir", RADV_DEBUG_DUMP_BACKEND_IR},
                                                           {"pso_history", RADV_DEBUG_PSO_HISTORY},
                                                           {"bvh4", RADV_DEBUG_BVH4},
+                                                          {"nobolist", RADV_DEBUG_NO_BO_LIST},
                                                           {NULL, 0}};
 
 const char *
@@ -102,7 +103,6 @@ radv_get_debug_option_name(int id)
 
 static const struct debug_control radv_perftest_options[] = {{"localbos", RADV_PERFTEST_LOCAL_BOS},
                                                              {"dccmsaa", RADV_PERFTEST_DCC_MSAA},
-                                                             {"bolist", RADV_PERFTEST_BO_LIST},
                                                              {"cswave32", RADV_PERFTEST_CS_WAVE_32},
                                                              {"pswave32", RADV_PERFTEST_PS_WAVE_32},
                                                              {"gewave32", RADV_PERFTEST_GE_WAVE_32},

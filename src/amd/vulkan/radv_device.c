@@ -1186,20 +1186,26 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    device->ws = pdev->ws;
    vk_device_set_drm_fd(&device->vk, device->ws->get_fd(device->ws));
 
-   /* With update after bind we can't attach bo's to the command buffer
-    * from the descriptor set anymore, so we have to use a global BO list.
-    */
-   device->use_global_bo_list = (instance->perftest_flags & RADV_PERFTEST_BO_LIST) ||
-                                device->vk.enabled_features.bufferDeviceAddress ||
-                                device->vk.enabled_features.descriptorIndexing ||
-                                device->vk.enabled_features.descriptorBindingUniformBufferUpdateAfterBind ||
-                                device->vk.enabled_features.descriptorBindingSampledImageUpdateAfterBind ||
-                                device->vk.enabled_features.descriptorBindingStorageImageUpdateAfterBind ||
-                                device->vk.enabled_features.descriptorBindingStorageBufferUpdateAfterBind ||
-                                device->vk.enabled_features.descriptorBindingUniformTexelBufferUpdateAfterBind ||
-                                device->vk.enabled_features.descriptorBindingStorageTexelBufferUpdateAfterBind ||
-                                device->vk.enabled_features.descriptorBindingUpdateUnusedWhilePending ||
-                                device->vk.enabled_features.descriptorBindingPartiallyBound;
+   /* Enable the global BO list by default. */
+   /* TODO: Remove the non global BO list completely in Mesa 25.3 or 26.0. */
+   device->use_global_bo_list = true;
+
+   /* Disable it for debugging purposes if no features require it. */
+   if (instance->debug_flags & RADV_DEBUG_NO_BO_LIST) {
+      if (!device->vk.enabled_features.bufferDeviceAddress && !device->vk.enabled_features.descriptorIndexing &&
+          !device->vk.enabled_features.descriptorBindingUniformBufferUpdateAfterBind &&
+          !device->vk.enabled_features.descriptorBindingSampledImageUpdateAfterBind &&
+          !device->vk.enabled_features.descriptorBindingStorageImageUpdateAfterBind &&
+          !device->vk.enabled_features.descriptorBindingStorageBufferUpdateAfterBind &&
+          !device->vk.enabled_features.descriptorBindingUniformTexelBufferUpdateAfterBind &&
+          !device->vk.enabled_features.descriptorBindingStorageTexelBufferUpdateAfterBind &&
+          !device->vk.enabled_features.descriptorBindingUpdateUnusedWhilePending &&
+          !device->vk.enabled_features.descriptorBindingPartiallyBound) {
+         device->use_global_bo_list = false;
+      } else {
+         fprintf(stderr, "radv: Can't disabled the global BO list because some features require it!\n");
+      }
+   }
 
    radv_init_shader_arenas(device);
 
