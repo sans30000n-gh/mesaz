@@ -685,7 +685,6 @@ dri2_update_tex_buffer(struct dri_drawable *drawable,
 
 static const struct dri2_format_mapping r8_b8_g8_mapping = {
    DRM_FORMAT_YVU420,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8_B8_G8_420_UNORM,
    3,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_R8 },
@@ -695,7 +694,6 @@ static const struct dri2_format_mapping r8_b8_g8_mapping = {
 
 static const struct dri2_format_mapping r8_g8_b8_mapping = {
    DRM_FORMAT_YUV420,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8_G8_B8_420_UNORM,
    3,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_R8 },
@@ -705,7 +703,6 @@ static const struct dri2_format_mapping r8_g8_b8_mapping = {
 
 static const struct dri2_format_mapping r8_g8b8_mapping = {
    DRM_FORMAT_NV12,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8_G8B8_420_UNORM,
    2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_R8 },
@@ -714,7 +711,6 @@ static const struct dri2_format_mapping r8_g8b8_mapping = {
 
 static const struct dri2_format_mapping r8_g8b8_mapping_422 = {
    DRM_FORMAT_NV16,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8_G8B8_422_UNORM,
    2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_R8 },
@@ -723,7 +719,6 @@ static const struct dri2_format_mapping r8_g8b8_mapping_422 = {
 
 static const struct dri2_format_mapping r8_b8g8_mapping = {
    DRM_FORMAT_NV21,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8_B8G8_420_UNORM,
    2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_R8 },
@@ -732,7 +727,6 @@ static const struct dri2_format_mapping r8_b8g8_mapping = {
 
 static const struct dri2_format_mapping r8g8_r8b8_mapping = {
    DRM_FORMAT_YUYV,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8G8_R8B8_UNORM, 2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_GR88 },
      { 0, 1, 0, __DRI_IMAGE_FORMAT_ARGB8888 } }
@@ -740,7 +734,6 @@ static const struct dri2_format_mapping r8g8_r8b8_mapping = {
 
 static const struct dri2_format_mapping r8b8_r8g8_mapping = {
    DRM_FORMAT_YVYU,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8B8_R8G8_UNORM, 2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_GR88 },
      { 0, 1, 0, __DRI_IMAGE_FORMAT_ARGB8888 } }
@@ -748,7 +741,6 @@ static const struct dri2_format_mapping r8b8_r8g8_mapping = {
 
 static const struct dri2_format_mapping b8r8_g8r8_mapping = {
    DRM_FORMAT_VYUY,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_B8R8_G8R8_UNORM, 2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_GR88 },
      { 0, 1, 0, __DRI_IMAGE_FORMAT_ABGR8888 } }
@@ -756,7 +748,6 @@ static const struct dri2_format_mapping b8r8_g8r8_mapping = {
 
 static const struct dri2_format_mapping g8r8_b8r8_mapping = {
    DRM_FORMAT_UYVY,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_G8R8_B8R8_UNORM, 2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_GR88 },
      { 0, 1, 0, __DRI_IMAGE_FORMAT_ABGR8888 } }
@@ -764,7 +755,6 @@ static const struct dri2_format_mapping g8r8_b8r8_mapping = {
 
 static const struct dri2_format_mapping r10_g10b10_mapping = {
    DRM_FORMAT_NV15,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R10_G10B10_420_UNORM,
    2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_NONE },
@@ -773,7 +763,6 @@ static const struct dri2_format_mapping r10_g10b10_mapping = {
 
 static const struct dri2_format_mapping r10_g10b10_mapping_422 = {
    DRM_FORMAT_NV20,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R10_G10B10_422_UNORM,
    2,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_NONE },
@@ -782,7 +771,6 @@ static const struct dri2_format_mapping r10_g10b10_mapping_422 = {
 
 static const struct dri2_format_mapping r8g8b8_420_mapping = {
    DRM_FORMAT_YUV420_8BIT,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R8G8B8_420_UNORM_PACKED,
    1,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_NONE } },
@@ -790,7 +778,6 @@ static const struct dri2_format_mapping r8g8b8_420_mapping = {
 
 static const struct dri2_format_mapping r10g10b10_420_mapping = {
    DRM_FORMAT_YUV420_10BIT,
-   __DRI_IMAGE_FORMAT_NONE,
    PIPE_FORMAT_R10G10B10_420_UNORM_PACKED,
    1,
    { { 0, 0, 0, __DRI_IMAGE_FORMAT_NONE } },

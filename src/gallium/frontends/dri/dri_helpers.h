@@ -29,7 +29,6 @@
 
 struct dri2_format_mapping {
    int dri_fourcc;
-   int dri_format; /* image format */
    enum pipe_format pipe_format;
    int nplanes;
    struct {
