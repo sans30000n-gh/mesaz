@@ -285,7 +285,7 @@ dri_create_image_from_renderbuffer(struct dri_context *dri_ctx,
       return NULL;
    }
 
-   img->dri_format = tex->format;
+   img->format = tex->format;
    img->internal_format = rb->InternalFormat;
    img->loader_private = loaderPrivate;
    img->screen = dri_ctx->screen;
@@ -297,7 +297,7 @@ dri_create_image_from_renderbuffer(struct dri_context *dri_ctx,
     * it's in a shareable state. Do this now while we still have the access to
     * the context.
     */
-   if (dri2_get_mapping_by_format(img->dri_format)) {
+   if (dri2_get_mapping_by_format(img->format)) {
       p_ctx->flush_resource(p_ctx, tex);
       st_context_flush(st, 0, NULL, NULL, NULL);
    }
@@ -386,7 +386,7 @@ dri2_create_from_texture(struct dri_context *dri_ctx, int target, unsigned textu
    img->level = level;
    img->layer = depth;
    img->in_fence_fd = -1;
-   img->dri_format = glimg->pt->format;
+   img->format = glimg->pt->format;
    img->internal_format = glimg->InternalFormat;
 
    img->loader_private = loaderPrivate;
@@ -398,7 +398,7 @@ dri2_create_from_texture(struct dri_context *dri_ctx, int target, unsigned textu
     * it's in a shareable state. Do this now while we still have the access to
     * the context.
     */
-   if (dri2_get_mapping_by_format(img->dri_format)) {
+   if (dri2_get_mapping_by_format(img->format)) {
       p_ctx->flush_resource(p_ctx, glimg->pt);
       st_context_flush(st, 0, NULL, NULL, NULL);
    }
@@ -710,7 +710,7 @@ dri2_get_mapping_by_format(int format)
       return NULL;
 
    for (unsigned i = 0; i < ARRAY_SIZE(dri2_format_table); i++) {
-      if (dri2_format_table[i].dri_format == format)
+      if (dri2_format_table[i].pipe_format == format)
          return &dri2_format_table[i];
    }
 

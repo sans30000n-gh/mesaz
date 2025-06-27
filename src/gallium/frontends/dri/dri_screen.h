@@ -137,7 +137,7 @@ struct dri_image {
    struct pipe_resource *texture;
    unsigned level;
    unsigned layer;
-   uint32_t dri_format;
+   enum pipe_format format;
    uint32_t dri_fourcc;
    /* Provided by eglCreateImageKHR if creating from a
     * texture or a renderbuffer. 0 otherwise.
