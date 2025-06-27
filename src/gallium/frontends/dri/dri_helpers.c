@@ -437,8 +437,16 @@ static const struct dri2_format_mapping dri2_format_table[] = {
       { DRM_FORMAT_RGB565,            PIPE_FORMAT_B5G6R5_UNORM, 1 },
       { DRM_FORMAT_R8,                PIPE_FORMAT_R8_UNORM, 1 },
       { DRM_FORMAT_R16,               PIPE_FORMAT_R16_UNORM, 1 },
+      { DRM_FORMAT_R16F,              PIPE_FORMAT_R16_FLOAT, 1 },
+      { DRM_FORMAT_R32F,              PIPE_FORMAT_R32_FLOAT, 1 },
       { DRM_FORMAT_GR88,              PIPE_FORMAT_R8G8_UNORM, 1 },
       { DRM_FORMAT_GR1616,            PIPE_FORMAT_R16G16_UNORM, 1 },
+      { DRM_FORMAT_GR1616F,           PIPE_FORMAT_R16G16_FLOAT, 1 },
+      { DRM_FORMAT_GR3232F,           PIPE_FORMAT_R32G32_FLOAT, 1 },
+      { DRM_FORMAT_BGR161616,         PIPE_FORMAT_R16G16B16_UNORM, 1 },
+      { DRM_FORMAT_BGR161616F,        PIPE_FORMAT_R16G16B16_FLOAT, 1 },
+      { DRM_FORMAT_BGR323232F,        PIPE_FORMAT_R32G32B32_FLOAT, 1 },
+      { DRM_FORMAT_ABGR32323232F,     PIPE_FORMAT_R32G32B32A32_FLOAT, 1 },
 
       /*
        * YUV formats:
