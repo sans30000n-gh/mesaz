@@ -1168,21 +1168,21 @@ struct wayland_hdr_metadata {
 static bool
 is_hdr_metadata_legal(struct wayland_hdr_metadata *l)
 {
+   /* set max_cll and/or max_fall to 0 if they don't conform
+    * to what the color management protocol prescribes */
    if (l->max_cll != 0) {
-      if (l->max_cll * MIN_LUM_FACTOR < l->min_luminance)
-         return false;
-      if (l->max_cll > l->max_luminance)
-         return false;
+      if ((l->max_cll * MIN_LUM_FACTOR < l->min_luminance) || (l->max_cll > l->max_luminance))
+         l->max_cll = 0;
    }
    if (l->max_fall != 0) {
-      if (l->max_fall * MIN_LUM_FACTOR < l->min_luminance)
-         return false;
-      if (l->max_fall > l->max_luminance)
-         return false;
-      if (l->max_cll != 0 && l->max_fall > l->max_cll) {
-         return false;
-      }
+      if ((l->max_fall * MIN_LUM_FACTOR < l->min_luminance) || (l->max_fall > l->max_luminance))
+         l->max_fall = 0;
    }
+   if (l->max_cll != 0 && l->max_fall != 0 && l->max_fall > l->max_cll) {
+      l->max_cll = 0;
+      l->max_fall = 0;
+   }
+
    return l->max_luminance * MIN_LUM_FACTOR > l->min_luminance;
 }
 
