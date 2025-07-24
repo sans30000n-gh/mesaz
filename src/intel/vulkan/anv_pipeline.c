@@ -44,6 +44,7 @@
 #include "vk_pipeline.h"
 #include "vk_render_pass.h"
 #include "vk_util.h"
+#include "vk_shader.h"
 
 /* Eventually, this will become part of anv_CreateShader.  Unfortunately,
  * we can't do that yet because we don't have the ability to copy nir.
@@ -2098,7 +2099,8 @@ anv_graphics_pipeline_load_nir(struct anv_graphics_base_pipeline *pipeline,
 
 static void
 anv_pipeline_nir_preprocess(struct anv_pipeline *pipeline,
-                            struct anv_pipeline_stage *stage)
+                            struct anv_pipeline_stage *stage,
+                            bool lower_unaligned_dispatch)
 {
    struct anv_device *device = pipeline->device;
    const struct brw_compiler *compiler = device->physical->compiler;
@@ -2112,6 +2114,14 @@ anv_pipeline_nir_preprocess(struct anv_pipeline *pipeline,
       .is_vulkan = true,
    };
    NIR_PASS(_, stage->nir, nir_opt_access, &opt_access_options);
+
+   if (stage->nir->info.stage == MESA_SHADER_COMPUTE && lower_unaligned_dispatch) {
+      NIR_PASS(_, stage->nir, anv_nir_lower_unaligned_dispatch);
+      /* anv_nir_lower_unaligned_dispatch pass uses nir_jump_return that we
+       * need to lower it.
+       */
+      NIR_PASS(_, stage->nir, nir_lower_returns);
+   }
 
    /* Use a separate-shader linking model for pipeline libraries, we do cross
     * stage linking otherwise.
@@ -2341,7 +2351,8 @@ anv_graphics_pipeline_compile(struct anv_graphics_base_pipeline *pipeline,
 
       anv_stage_allocate_bind_map_tables(&pipeline->base, &stages[s], tmp_ctx);
 
-      anv_pipeline_nir_preprocess(&pipeline->base, &stages[s]);
+      anv_pipeline_nir_preprocess(&pipeline->base, &stages[s],
+                                  false /* lower_unaligned_dispatch */);
    }
 
    /* Walk backwards to link */
@@ -2631,6 +2642,9 @@ anv_pipeline_compile_cs(struct anv_compute_pipeline *pipeline,
    };
    int64_t pipeline_start = os_time_get_nano();
 
+   bool lower_unaligned_dispatch =
+      ((sinfo->flags & VK_SHADER_CREATE_UNALIGNED_DISPATCH_BIT_MESA) != 0);
+
    struct anv_device *device = pipeline->base.device;
    const struct brw_compiler *compiler = device->physical->compiler;
 
@@ -2680,7 +2694,8 @@ anv_pipeline_compile_cs(struct anv_compute_pipeline *pipeline,
          return result;
       }
 
-      anv_pipeline_nir_preprocess(&pipeline->base, &stage);
+      anv_pipeline_nir_preprocess(&pipeline->base, &stage,
+                                  lower_unaligned_dispatch);
 
       anv_pipeline_lower_nir(&pipeline->base, mem_ctx, &stage,
                              &pipeline->base.layout, 0 /* view_mask */,
@@ -3715,7 +3730,8 @@ anv_pipeline_compile_ray_tracing(struct anv_ray_tracing_pipeline *pipeline,
       if (result != VK_SUCCESS)
          return result;
 
-      anv_pipeline_nir_preprocess(&pipeline->base, &stages[i]);
+      anv_pipeline_nir_preprocess(&pipeline->base, &stages[i],
+                                  false /* lower_unaligned_dispatch */);
 
       anv_pipeline_lower_nir(&pipeline->base, tmp_pipeline_ctx, &stages[i],
                              &pipeline->base.layout, 0 /* view_mask */,

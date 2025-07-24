@@ -716,63 +716,6 @@ void genX(CmdDispatchBase)(
                            prog_data->base.source_hash);
 }
 
-static void
-emit_unaligned_cs_walker(
-    VkCommandBuffer                             commandBuffer,
-    uint32_t                                    baseGroupX,
-    uint32_t                                    baseGroupY,
-    uint32_t                                    baseGroupZ,
-    uint32_t                                    groupCountX,
-    uint32_t                                    groupCountY,
-    uint32_t                                    groupCountZ,
-    struct intel_cs_dispatch_info               dispatch)
-{
-   ANV_FROM_HANDLE(anv_cmd_buffer, cmd_buffer, commandBuffer);
-   struct anv_cmd_compute_state *comp_state = &cmd_buffer->state.compute;
-   const struct brw_cs_prog_data *prog_data = get_cs_prog_data(comp_state);
-
-   if (anv_batch_has_error(&cmd_buffer->batch))
-      return;
-
-   anv_cmd_buffer_push_workgroups(cmd_buffer, prog_data,
-                                  baseGroupX, baseGroupY, baseGroupZ,
-                                  groupCountX, groupCountY, groupCountZ,
-                                  ANV_NULL_ADDRESS);
-
-   /* RT shaders have Y and Z local size set to 1 always. */
-   assert(prog_data->local_size[1] == 1 && prog_data->local_size[2] == 1);
-
-   /* RT shaders dispatched with group Y and Z set to 1 always. */
-   assert(groupCountY == 1 && groupCountZ == 1);
-
-   if (anv_batch_has_error(&cmd_buffer->batch))
-      return;
-
-   anv_measure_snapshot(cmd_buffer,
-                        INTEL_SNAPSHOT_COMPUTE,
-                        "compute-unaligned-cs-walker",
-                        groupCountX * groupCountY * groupCountZ *
-                        prog_data->local_size[0] * prog_data->local_size[1] *
-                        prog_data->local_size[2]);
-
-   trace_intel_begin_compute(&cmd_buffer->trace);
-
-   assert(!prog_data->uses_num_work_groups);
-   genX(cmd_buffer_flush_compute_state)(cmd_buffer);
-
-   if (cmd_buffer->state.conditional_render_enabled)
-      genX(cmd_emit_conditional_render_predicate)(cmd_buffer);
-
-#if GFX_VERx10 >= 125
-   emit_compute_walker(cmd_buffer, ANV_NULL_ADDRESS, prog_data,
-                       dispatch, groupCountX, groupCountY, groupCountZ);
-#endif
-
-   trace_intel_end_compute(&cmd_buffer->trace,
-                           groupCountX, groupCountY, groupCountZ,
-                           prog_data->base.source_hash);
-}
-
 /*
  * Dispatch compute work item with unaligned thread invocations.
  *
@@ -794,43 +737,57 @@ genX(cmd_dispatch_unaligned)(
    ANV_FROM_HANDLE(anv_cmd_buffer, cmd_buffer, commandBuffer);
    struct anv_cmd_compute_state *comp_state = &cmd_buffer->state.compute;
    const struct brw_cs_prog_data *prog_data = get_cs_prog_data(comp_state);
+   if (anv_batch_has_error(&cmd_buffer->batch))
+      return;
+
+   /* Fill out push constant data for unaligned invocations X */
+   cmd_buffer->state.compute.base.push_constants.cs.max_unaligned_invocations_x =
+      invocations_x;
+   cmd_buffer->state.push_constants_dirty |= VK_SHADER_STAGE_COMPUTE_BIT;
+   cmd_buffer->state.compute.base.push_constants_data_dirty = true;
 
    /* Group X can be unaligned for RT dispatches. */
-   uint32_t groupCountX = invocations_x / prog_data->local_size[0];
+   uint32_t groupCountX = DIV_ROUND_UP(invocations_x, prog_data->local_size[0]);
    uint32_t groupCountY = invocations_y;
    uint32_t groupCountZ = invocations_z;
 
    struct intel_cs_dispatch_info dispatch =
       brw_cs_get_dispatch_info(cmd_buffer->device->info, prog_data, NULL);
 
-   /* Launch first CS walker with aligned group count X. */
-   if (groupCountX) {
-      emit_unaligned_cs_walker(commandBuffer, 0, 0, 0, groupCountX,
-                               groupCountY, groupCountZ, dispatch);
-   }
+   anv_cmd_buffer_push_workgroups(cmd_buffer, prog_data, 0, 0, 0, groupCountX,
+                                  groupCountY, groupCountZ, ANV_NULL_ADDRESS);
 
-   uint32_t unaligned_invocations_x = invocations_x % prog_data->local_size[0];
-   if (unaligned_invocations_x) {
-      dispatch.threads = DIV_ROUND_UP(unaligned_invocations_x,
-                                      dispatch.simd_size);
+   /* RT shaders have Y and Z local size set to 1 always. */
+   assert(prog_data->local_size[1] == 1 && prog_data->local_size[2] == 1);
+   /* RT shaders dispatched with group Y and Z set to 1 always. */
+   assert(groupCountY == 1 && groupCountZ == 1);
 
-      /* Make sure the 2nd walker has the same amount of invocations per
-       * workgroup as the 1st walker, so that gl_GlobalInvocationsID can be
-       * calculated correctly with baseGroup.
-       */
-      assert(dispatch.threads * dispatch.simd_size == prog_data->local_size[0]);
+   anv_measure_snapshot(cmd_buffer,
+                        INTEL_SNAPSHOT_COMPUTE,
+                        "compute-unaligned-cs-walker",
+                        groupCountX * groupCountY * groupCountZ *
+                        prog_data->local_size[0] * prog_data->local_size[1] *
+                        prog_data->local_size[2]);
 
-      const uint32_t remainder = unaligned_invocations_x & (dispatch.simd_size - 1);
-      if (remainder > 0) {
-         dispatch.right_mask = ~0u >> (32 - remainder);
-      } else {
-         dispatch.right_mask = ~0u >> (32 - dispatch.simd_size);
-      }
+   trace_intel_begin_compute(&cmd_buffer->trace);
 
-      /* Launch second CS walker for unaligned part. */
-      emit_unaligned_cs_walker(commandBuffer, groupCountX, 0, 0, 1, 1, 1,
-                               dispatch);
-   }
+   assert(!prog_data->uses_num_work_groups);
+   genX(cmd_buffer_flush_compute_state)(cmd_buffer);
+   if (cmd_buffer->state.conditional_render_enabled)
+      genX(cmd_emit_conditional_render_predicate)(cmd_buffer);
+
+   genX(emit_breakpoint)(&cmd_buffer->batch, cmd_buffer->device, true);
+
+   emit_cs_walker(cmd_buffer, prog_data, dispatch,
+                  ANV_NULL_ADDRESS /* no indirect data */,
+                  groupCountX, groupCountY, groupCountZ,
+                  false);
+
+   genX(emit_breakpoint)(&cmd_buffer->batch, cmd_buffer->device, false);
+
+   trace_intel_end_compute(&cmd_buffer->trace,
+                           groupCountX, groupCountY, groupCountZ,
+                           prog_data->base.source_hash);
 }
 
 /*
