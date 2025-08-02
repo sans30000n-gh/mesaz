@@ -598,8 +598,15 @@ lima_pack_render_state(struct lima_context *ctx, const struct pipe_draw_info *in
       state.blend_color_a = ctx->blend_color.color[3];
 
       struct pipe_rt_blend_state* rt = ctx->blend->base.rt;
+      struct pipe_blend_state* bs = &ctx->blend->base;
 
-      if (rt->blend_enable) {
+      if (bs->logicop_enable) {
+         state.blend_func_rgb = LIMA_BLEND_FUNC_LOGICOP;
+         state.blend_func_a = LIMA_BLEND_FUNC_LOGICOP;
+         state.logicop_rgb = bs->logicop_func;
+         state.logicop_a = bs->logicop_func;
+      }
+      else if (rt->blend_enable) {
          lima_calculate_alpha_blend(&state, rt);
       }
       else {
@@ -699,7 +706,7 @@ lima_pack_render_state(struct lima_context *ctx, const struct pipe_draw_info *in
          state.pixel_kill = false;
       }
 
-      if (rt->blend_enable)
+      if (rt->blend_enable || bs->logicop_enable)
          state.pixel_kill = false;
 
       state.color_mask = rt->colormask & PIPE_MASK_RGBA;
