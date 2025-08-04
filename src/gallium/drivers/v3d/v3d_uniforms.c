@@ -409,6 +409,13 @@ v3d_write_uniforms(struct v3d_context *v3d, struct v3d_job *job,
                         cl_aligned_f(&uniforms, v3d->blend_color.f.color[3]);
                         break;
 
+#if MESA_DEBUG
+                case QUNIFORM_PRINTF_ADDR:
+                        cl_aligned_reloc(&job->indirect, &uniforms,
+                                         v3d->printf.bo, 0);
+                        break;
+#endif
+
                 default:
                         UNREACHABLE("Unknown QUNIFORM");
 
@@ -504,6 +511,9 @@ v3d_set_shader_uniform_dirty_flags(struct v3d_compiled_shader *shader)
                 case QUNIFORM_BLEND_CONSTANT_B:
                 case QUNIFORM_BLEND_CONSTANT_A:
                         dirty |= V3D_DIRTY_BLEND_COLOR;
+                        break;
+
+                case QUNIFORM_PRINTF_ADDR:
                         break;
 
                 default:

@@ -766,6 +766,13 @@ v3d_lower_nir(struct v3d_compile *c)
         NIR_PASS(_, c->s, nir_lower_is_helper_invocation);
         NIR_PASS(_, c->s, v3d_nir_lower_null_pointers);
         NIR_PASS(_, c->s, nir_lower_bit_size, lower_bit_size_cb, NULL);
+
+#if MESA_DEBUG
+        /* We only lower printf size here. The printf buffer address is a
+         * uniform.
+         */
+        NIR_PASS(_, c->s, nir_lower_printf_buffer, 0, V3D_PRINTF_BUFFER_SIZE);
+#endif
 }
 
 static void

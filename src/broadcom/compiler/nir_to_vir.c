@@ -1006,15 +1006,6 @@ ntq_fsign(struct v3d_compile *c, struct qreg src)
         return vir_MOV(c, t);
 }
 
-static void
-emit_fragcoord_input(struct v3d_compile *c, int attr)
-{
-        c->inputs[attr * 4 + 0] = vir_FXCD(c);
-        c->inputs[attr * 4 + 1] = vir_FYCD(c);
-        c->inputs[attr * 4 + 2] = c->payload_z;
-        c->inputs[attr * 4 + 3] = vir_RECIP(c, c->payload_w);
-}
-
 static struct qreg
 emit_smooth_varying(struct v3d_compile *c,
                     struct qreg vary, struct qreg w, struct qreg c_reg)
@@ -2413,9 +2404,10 @@ ntq_setup_fs_inputs(struct v3d_compile *c)
                 resize_interp_array(c, &c->interp, &inputs_array_size,
                                     inputs_array_required_size);
 
-                if (var->data.location == VARYING_SLOT_POS) {
-                        emit_fragcoord_input(c, loc);
-                } else if (var->data.location == VARYING_SLOT_PRIMITIVE_ID &&
+                /* We use the sysval now instead. */
+                assert(var->data.location != VARYING_SLOT_POS);
+
+                if (var->data.location == VARYING_SLOT_PRIMITIVE_ID &&
                            !c->fs_key->has_gs) {
                         /* If the fragment shader reads gl_PrimitiveID and we
                          * don't have a geometry shader in the pipeline to write
@@ -2823,12 +2815,6 @@ ntq_emit_load_input(struct v3d_compile *c, nir_intrinsic_instr *instr)
                         int comp = nir_intrinsic_component(instr) + i;
                         struct qreg input = c->inputs[offset * 4 + comp];
                         ntq_store_def(c, &instr->def, i, vir_MOV(c, input));
-
-                        if (c->s->info.stage == MESA_SHADER_FRAGMENT &&
-                            input.file == c->payload_z.file &&
-                            input.index == c->payload_z.index) {
-                                c->reads_z = true;
-                        }
                 }
         }
 }
@@ -4124,6 +4110,24 @@ ntq_emit_intrinsic(struct v3d_compile *c, nir_intrinsic_instr *instr)
                 assert(c->fs_key->msaa);
                 ntq_store_def(c, &instr->def, 0,
                               vir_FTOC(c, ntq_get_src(c, instr->src[0], 0)));
+                break;
+#if MESA_DEBUG
+        case nir_intrinsic_load_printf_buffer_address:
+                ntq_store_def(c, &instr->def, 0,
+                              vir_uniform(c, QUNIFORM_PRINTF_ADDR, 0));
+                break;
+#endif
+        case nir_intrinsic_load_frag_coord:
+                ntq_store_def(c, &instr->def, 0, vir_FXCD(c));
+                ntq_store_def(c, &instr->def, 1, vir_FYCD(c));
+
+                /* Avoid setting reads_z if we don't have to */
+                uint32_t components_read = nir_def_components_read(&instr->def);
+                if (components_read & 0xc) {
+                        ntq_store_def(c, &instr->def, 2, vir_MOV(c, c->payload_z));
+                        ntq_store_def(c, &instr->def, 3, vir_RECIP(c, c->payload_z));
+                        c->reads_z = true;
+                }
                 break;
 
         default:

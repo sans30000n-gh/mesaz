@@ -71,4 +71,10 @@
 
 #define V3D_MAX_VERTEX_ATTRIB_DIVISOR 0xffff
 
+/* This is a limit we impose on ourself and currently only used when debugging.
+ * 64k should be enough but if it is not then this can always be increased as
+ * needed.
+ */
+#define V3D_PRINTF_BUFFER_SIZE 65536
+
 #endif /* V3D_LIMITS_H */

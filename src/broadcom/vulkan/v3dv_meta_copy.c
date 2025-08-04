@@ -2291,19 +2291,6 @@ get_texel_buffer_copy_gs(const nir_shader_compiler_options *options)
    return nir;
 }
 
-static nir_def *
-load_frag_coord(nir_builder *b)
-{
-   nir_foreach_shader_in_variable(var, b->shader) {
-      if (var->data.location == VARYING_SLOT_POS)
-         return nir_load_var(b, var);
-   }
-   nir_variable *pos = nir_variable_create(b->shader, nir_var_shader_in,
-                                           glsl_vec4_type(), NULL);
-   pos->data.location = VARYING_SLOT_POS;
-   return nir_load_var(b, pos);
-}
-
 static uint32_t
 component_swizzle_to_nir_swizzle(VkComponentSwizzle comp, VkComponentSwizzle swz)
 {
@@ -2371,7 +2358,7 @@ get_texel_buffer_copy_fs(const nir_shader_compiler_options *options,
                              .base = TEXEL_BUFFER_COPY_FS_OFFSET_PC_OFFSET,
                              .range = 4);
 
-   nir_def *coord = nir_f2i32(&b, load_frag_coord(&b));
+   nir_def *coord = nir_f2i32(&b, nir_load_frag_coord(&b));
 
    /* Load pixel data from texel buffer based on the x,y offset of the pixel
     * within the box. Texel buffers are 1D arrays of texels.

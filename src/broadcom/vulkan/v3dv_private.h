@@ -85,6 +85,7 @@
 #include "util/sparse_array.h"
 #include "util/xmlconfig.h"
 #include "util/u_atomic.h"
+#include "util/u_printf.h"
 
 #include "v3dv_entrypoints.h"
 #include "v3dv_bo.h"
@@ -596,6 +597,8 @@ struct v3dv_device {
 
    void *device_address_mem_ctx;
    struct util_dynarray device_address_bo_list; /* Array of struct v3dv_bo * */
+
+   struct u_printf_ctx printf;
 };
 
 struct v3dv_device_memory {

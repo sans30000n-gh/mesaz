@@ -46,6 +46,7 @@
 
 #include "drm-uapi/v3d_drm.h"
 #include "vk_android.h"
+#include "vk_debug_utils.h"
 #include "vk_drm_syncobj.h"
 #include "vk_util.h"
 #include "git_sha1.h"
@@ -1799,6 +1800,13 @@ destroy_device_meta(struct v3dv_device *device)
    v3dv_meta_texel_buffer_copy_finish(device);
 }
 
+static VkResult
+v3dv_check_status(struct vk_device *device)
+{
+   struct v3dv_device *dev = container_of(device, struct v3dv_device, vk);
+   return vk_check_printf_status(&dev->vk, &dev->printf);
+}
+
 VKAPI_ATTR VkResult VKAPI_CALL
 v3dv_CreateDevice(VkPhysicalDevice physicalDevice,
                   const VkDeviceCreateInfo *pCreateInfo,
@@ -1846,6 +1854,7 @@ v3dv_CreateDevice(VkPhysicalDevice physicalDevice,
    cnd_init(&device->query_ended);
 
    device->vk.command_buffer_ops = &v3dv_cmd_buffer_ops;
+   device->vk.check_status = v3dv_check_status;
 
    vk_device_set_drm_fd(&device->vk, physical_device->render_fd);
    vk_device_enable_threaded_submit(&device->vk);
@@ -1892,6 +1901,18 @@ v3dv_CreateDevice(VkPhysicalDevice physicalDevice,
    if (result != VK_SUCCESS)
       goto fail;
 
+   device->printf.bo = v3dv_bo_alloc(device, V3D_PRINTF_BUFFER_SIZE,
+                                     "printf_buffer", true);
+   if (device->printf.bo == NULL) {
+      result = vk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
+      goto fail;
+   }
+
+   v3dv_bo_map(device, device->printf.bo, V3D_PRINTF_BUFFER_SIZE);
+   u_printf_init(&device->printf, device->printf.bo,
+                 ((struct v3dv_bo *)device->printf.bo)->map);
+   u_printf_singleton_init_or_ref();
+
    *pDevice = v3dv_device_to_handle(device);
 
    return VK_SUCCESS;
@@ -1918,6 +1939,10 @@ v3dv_DestroyDevice(VkDevice _device,
 
    device->vk.dispatch_table.DeviceWaitIdle(_device);
    queue_finish(&device->queue);
+
+   u_printf_singleton_decref();
+   u_printf_destroy(&device->printf);
+   v3dv_bo_free(device, device->printf.bo);
 
    v3dv_event_free_resources(device);
    mtx_destroy(&device->events.lock);

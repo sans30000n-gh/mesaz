@@ -37,6 +37,7 @@
 #include "util/slab.h"
 #include "util/u_dynarray.h"
 #include "util/u_framebuffer.h"
+#include "util/u_printf.h"
 #include "xf86drm.h"
 #include "drm-uapi/v3d_drm.h"
 #include "v3d_screen.h"
@@ -715,6 +716,10 @@ struct v3d_context {
 
         struct util_dynarray global_buffers;
         /** @} */
+
+#if MESA_DEBUG
+        struct u_printf_ctx printf;
+#endif
 };
 
 struct v3d_rasterizer_state {

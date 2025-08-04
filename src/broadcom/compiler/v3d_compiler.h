@@ -366,6 +366,11 @@ enum quniform_contents {
         QUNIFORM_BLEND_CONSTANT_G,
         QUNIFORM_BLEND_CONSTANT_B,
         QUNIFORM_BLEND_CONSTANT_A,
+
+        /**
+         * The printf buffer address
+         */
+        QUNIFORM_PRINTF_ADDR
 };
 
 static inline uint32_t v3d_unit_data_create(uint32_t unit, uint32_t value)

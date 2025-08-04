@@ -291,7 +291,6 @@ static void
 preprocess_nir(nir_shader *nir)
 {
    const struct nir_lower_sysvals_to_varyings_options sysvals_to_varyings = {
-      .frag_coord = true,
       .point_coord = true,
    };
    NIR_PASS(_, nir, nir_lower_sysvals_to_varyings, &sysvals_to_varyings);
@@ -310,6 +309,7 @@ preprocess_nir(nir_shader *nir)
       NIR_PASS(_, nir, nir_lower_input_attachments,
                &(nir_input_attachment_options) {
                   .use_ia_coord_intrin = true,
+                  .use_fragcoord_sysval = true,
                });
 
       NIR_PASS(_, nir, lower_intrinsics);

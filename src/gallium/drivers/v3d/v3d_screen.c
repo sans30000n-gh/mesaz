@@ -258,6 +258,7 @@ v3d_init_screen_caps(struct v3d_screen *screen)
         caps->texture_half_float_linear = true;
         caps->framebuffer_no_attachment = true;
         caps->fs_face_is_integer_sysval = true;
+        caps->fs_position_is_sysval = true;
         caps->tgsi_texcoord = true;
         caps->texture_mirror_clamp_to_edge = true;
         caps->sampler_view_target = true;

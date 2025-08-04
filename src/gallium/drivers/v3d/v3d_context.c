@@ -313,6 +313,11 @@ v3d_context_destroy(struct pipe_context *pctx)
         drmSyncobjWait(v3d->fd, &v3d->out_sync, 1, INT64_MAX,
                        DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL, NULL);
 
+#if MESA_DEBUG
+        u_printf_destroy(&v3d->printf);
+        v3d_bo_unreference((struct v3d_bo **)&v3d->printf.bo);
+#endif
+
         util_dynarray_foreach(&v3d->global_buffers, struct pipe_resource *, res) {
                 pipe_resource_reference(res, NULL);
         }
@@ -494,6 +499,17 @@ v3d_context_create(struct pipe_screen *pscreen, void *priv, unsigned flags)
         v3d->sample_mask = (1 << V3D_MAX_SAMPLES) - 1;
         v3d->active_queries = true;
         util_dynarray_init(&v3d->global_buffers, v3d);
+
+#if MESA_DEBUG
+        v3d->printf.bo = v3d_bo_alloc(v3d->screen, V3D_PRINTF_BUFFER_SIZE,
+                                      "printf_buffer");
+
+        if (v3d->printf.bo == NULL)
+                goto fail;
+
+        u_printf_init(&v3d->printf, v3d->printf.bo,
+                      v3d_bo_map(v3d->printf.bo));
+#endif
 
         return &v3d->base;
 
