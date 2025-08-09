@@ -166,9 +166,30 @@ fill_operation(struct teflon_delegate *delegate, TfLiteContext *tf_context, TfLi
                                   operation->conv.weight_tensor->dims[2] == 1;
       break;
    }
-   case kTfLiteBuiltinAveragePool2d:
+   case kTfLiteBuiltinMaxPool2d:
+   case kTfLiteBuiltinAveragePool2d: {
+      TfLitePoolParams *params = node->builtin_data;
+
       operation->type = PIPE_ML_OPERATION_TYPE_POOLING;
+
+      switch(node_registration->builtin_code) {
+      case kTfLiteBuiltinMaxPool2d:
+         operation->pooling.type = PIPE_ML_POOLING_TYPE_MAX;
+         break;
+      case kTfLiteBuiltinAveragePool2d:
+         operation->pooling.type = PIPE_ML_POOLING_TYPE_AVG;
+         break;
+      default:
+         UNREACHABLE("Unsupported pooling type");
+      }
+
+      operation->pooling.filter_height = params->filter_height;
+      operation->pooling.filter_width = params->filter_width;
+      operation->pooling.stride_x = params->stride_width;
+      operation->pooling.stride_y = params->stride_height;
+      operation->pooling.padding_same = params->padding == kTfLitePaddingSame;
       break;
+   }
    case kTfLiteBuiltinAdd:
       operation->type = PIPE_ML_OPERATION_TYPE_ADD;
       break;
@@ -573,6 +594,8 @@ tflite_builtin_op_name(TfLiteBuiltinOperator op)
       return "ADD";
    case kTfLiteBuiltinAveragePool2d:
       return "AVGPOOL";
+   case kTfLiteBuiltinMaxPool2d:
+      return "MAXPOOL";
    case kTfLiteBuiltinConv2d:
       return "CONV";
    case kTfLiteBuiltinDepthwiseConv2d:
