@@ -1178,21 +1178,21 @@ struct wayland_hdr_metadata {
 static bool
 is_hdr_metadata_legal(struct wayland_hdr_metadata *l)
 {
+   /* set max_cll and/or max_fall to 0 if they don't conform
+    * to what the color management protocol prescribes */
    if (l->max_cll != 0) {
-      if (l->max_cll * MIN_LUM_FACTOR < l->min_luminance)
-         return false;
-      if (l->max_cll > l->max_luminance)
-         return false;
+      if ((l->max_cll * MIN_LUM_FACTOR < l->min_luminance) || (l->max_cll > l->max_luminance))
+         l->max_cll = 0;
    }
    if (l->max_fall != 0) {
-      if (l->max_fall * MIN_LUM_FACTOR < l->min_luminance)
-         return false;
-      if (l->max_fall > l->max_luminance)
-         return false;
-      if (l->max_cll != 0 && l->max_fall > l->max_cll) {
-         return false;
-      }
+      if ((l->max_fall * MIN_LUM_FACTOR < l->min_luminance) || (l->max_fall > l->max_luminance))
+         l->max_fall = 0;
    }
+   if (l->max_cll != 0 && l->max_fall != 0 && l->max_fall > l->max_cll) {
+      l->max_cll = 0;
+      l->max_fall = 0;
+   }
+
    return l->max_luminance * MIN_LUM_FACTOR > l->min_luminance;
 }
 
@@ -1250,7 +1250,7 @@ wsi_wl_swapchain_update_colorspace(struct wsi_wl_swapchain *chain)
    if (should_use_hdr_metadata) {
       should_use_hdr_metadata &= is_hdr_metadata_legal(&wayland_hdr_metadata);
       if (!should_use_hdr_metadata)
-         mesa_log_once(MESA_LOG_WARN, "Not using HDR metadata to avoid protocol errors");
+         mesa_log_once(MESA_LOG_DEBUG, "Not using HDR metadata to avoid protocol errors");
    }
    for (int i = 0; i < ARRAY_SIZE(colorspace_mapping); i++) {
       if (colorspace_mapping[i].colorspace == chain->color.colorspace) {
